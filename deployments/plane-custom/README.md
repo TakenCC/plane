@@ -28,6 +28,22 @@ docker login ghcr.io   # si las imágenes son privadas
 
 Opcional en `.env.deploy`: `GHCR_TOKEN=…` para `docker login` no interactivo en el VPS.
 
+## Checklist VPS (problemas frecuentes)
+
+`deploy.sh vps` ahora comprueba que existan `.env` en la raíz y `apps/api/.env`, y que `SECRET_KEY` no esté vacío. El resto sigue siendo configuración manual:
+
+| Tema                                               | Qué hacer                                                                                                                                                                                                                                                                             |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pull `unauthorized`**                            | `docker login ghcr.io` con PAT (`read:packages`) o `GHCR_TOKEN` en `.env.deploy`. SSO en org si aplica.                                                                                                                                                                               |
+| **Falta `apps/api/.env`**                          | Copia `apps/api/.env.example` → `apps/api/.env`. En Docker hace falta **`SECRET_KEY`** (no opcional): `openssl rand -base64 48`.                                                                                                                                                      |
+| **Puerto 80 ocupado** (Caddy/nginx en el host)     | En `.env` raíz: `LISTEN_HTTP_PORT=7000` (u otro libre) y `LISTEN_HTTPS_PORT=7443`. Recrea el servicio `proxy`.                                                                                                                                                                        |
+| **Reverse proxy en otro contenedor**               | No uses hostname tipo `plane-*-proxy-1` salvo que **compartan red Docker** con ese Caddy. Usa IP del host hacia `LISTEN_HTTP_PORT` (ej. `reverse_proxy http://172.22.0.1:7000`) o une redes.                                                                                          |
+| **502 en dominio pero `curl localhost:PUERTO` OK** | Casi siempre upstream mal en Caddy externo (nombre DNS / red).                                                                                                                                                                                                                        |
+| **Postgres `password authentication failed`**      | Misma `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` en `.env` raíz y `apps/api/.env`; `DATABASE_URL` coherente. Si el volumen `pgdata` ya se creó con otra contraseña, o alineas credenciales con la existente o `compose down` + `docker volume rm …pgdata` (pierdes datos). |
+| **Proxy en bucle `Restarting`**                    | El servicio `proxy` debe recibir variables del Caddyfile (`SITE_ADDRESS`, `CERT_EMAIL`, …): en `docker-compose.yml` del repo, `proxy` lleva `env_file: .env` (raíz). Sin eso, Caddy arranca con config inválida.                                                                      |
+| **URLs y CORS**                                    | `WEB_URL`, `CORS_ALLOWED_ORIGINS`, `APP_BASE_URL`, `ADMIN_BASE_URL`, `SPACE_BASE_URL`, `LIVE_BASE_URL`: misma base pública `https://tu-dominio` (rutas `/god-mode`, `/spaces`, `/live`); no `:3000` / `:3001` expuestos al usuario.                                                   |
+| **Minio**                                          | `AWS_S3_ENDPOINT_URL=http://plane-minio:9000` dentro de `apps/api/.env`; alinear `USE_MINIO` con `.env` raíz si usas el Minio del compose.                                                                                                                                            |
+
 ## Si el push dice `denied`
 
 El build ya salió bien; el fallo es **permiso del registry**, no del código.

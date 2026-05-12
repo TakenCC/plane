@@ -12,7 +12,7 @@
 # Uso:
 #   ./deployments/plane-custom/deploy.sh init          # crea .env.deploy desde el ejemplo
 #   ./deployments/plane-custom/deploy.sh local         # build + push (tu máquina)
-#   ./deployments/plane-custom/deploy.sh vps          # pull + migrator + up (VPS)
+#   ./deployments/plane-custom/deploy.sh vps          # comprobaciones .env + pull + migrator + up (VPS)
 #
 # Requisitos: Docker con plugin "docker compose", estás en la raíz del repo o
 #   el script localiza la raíz solo. Para push: docker login ghcr.io (o GHCR_TOKEN).
@@ -84,6 +84,48 @@ ghcr_login_noninteractive() {
   fi
 }
 
+# Comprobaciones antes de pull/migrate/up en VPS (evita fallos típicos: .env faltante,
+# SECRET_KEY, proxy sin env_file en compose antiguo, etc.).
+check_vps_prerequisites() {
+  local root_env="${REPO_ROOT}/.env"
+  local api_env="${REPO_ROOT}/apps/api/.env"
+
+  [[ -f "${root_env}" ]] ||
+    die "falta ${root_env}. Copia desde .env.example en la raíz del repo (POSTGRES_*, RABBITMQ_*, LISTEN_HTTP_PORT, …)."
+
+  [[ -f "${api_env}" ]] ||
+    die "falta ${api_env}. Copia desde apps/api/.env.example y edita SECRET_KEY, WEB_URL, CORS, DATABASE_URL (misma contraseña Postgres que .env raíz)."
+
+  grep -qE '^[[:space:]]*SECRET_KEY[[:space:]]*=' "${api_env}" ||
+    die "apps/api/.env: añade SECRET_KEY=… (obligatorio en contenedor API). Genera: openssl rand -base64 48"
+
+  if grep -m1 -E '^[[:space:]]*SECRET_KEY[[:space:]]*=' "${api_env}" | grep -qE '=[[:space:]]*(""|'"'"''"'"')?[[:space:]]*$'; then
+    die "apps/api/.env: SECRET_KEY vacío. Genera: openssl rand -base64 48"
+  fi
+
+  command -v docker >/dev/null 2>&1 || die "docker no está en PATH"
+  docker compose version >/dev/null 2>&1 || die "instala plugin «docker compose»"
+}
+
+print_vps_post_deploy_hints() {
+  local http_port="${LISTEN_HTTP_PORT:-80}"
+  local https_port="${LISTEN_HTTPS_PORT:-443}"
+  echo
+  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  echo "VPS — recordatorios (fallos que ya vimos en despliegues reales)"
+  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  echo "  • GHCR: si pull dice «unauthorized», docker login ghcr.io (PAT read:packages) o GHCR_TOKEN en .env.deploy."
+  echo "  • Proxy Plane escucha en el host: puerto ${http_port} (HTTP) y ${https_port} (HTTPS→contenedor 443)."
+  if [[ "${http_port}" == "80" ]]; then
+    echo "  • LISTEN_HTTP_PORT=80: si ya tienes Caddy/nginx en el 80 del host, pon LISTEN_HTTP_PORT=7000 (u otro) en .env raíz y recrea el servicio proxy."
+  fi
+  echo "  • Caddy/nginx en OTRO stack Docker: no uses hostname del compose de Plane (plane-*-proxy-1) salvo que compartan red. Usa IP del host hacia :${http_port} (ej. reverse_proxy http://172.22.0.1:${http_port}) o une redes Docker."
+  echo "  • apps/api/.env: WEB_URL, CORS_ALLOWED_ORIGINS, APP_BASE_URL, ADMIN_BASE_URL, SPACE_BASE_URL, LIVE_BASE_URL = misma URL pública (https://dominio), sin puertos :3000/:3001 internos."
+  echo "  • Postgres: mismas credenciales en .env raíz y apps/api/.env; DATABASE_URL coherente. Volumen pgdata ya inicializado → cambiar solo .env no cambia contraseña en disco (down + volume rm o alinear contraseña)."
+  echo "  • USE_MINIO / AWS_S3_ENDPOINT_URL: en Docker, endpoint Minio suele ser http://plane-minio:9000 (no localhost:9000)."
+  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+}
+
 cmd_init() {
   if [[ -f "${DEPLOY_ENV}" ]]; then
     echo "ya existe ${DEPLOY_ENV} — no se sobrescribe."
@@ -151,6 +193,7 @@ cmd_local() {
 cmd_vps() {
   load_root_env
   load_deploy_env
+  check_vps_prerequisites
   resolve_tag_vps
   export REGISTRY
   export TAG
@@ -167,6 +210,7 @@ cmd_vps() {
   )
 
   echo "plane-custom arriba (proxy según LISTEN_* en .env raíz)."
+  print_vps_post_deploy_hints
 }
 
 usage() {
