@@ -765,6 +765,8 @@ class IssueRetrievePublicEndpoint(BaseAPIView):
                 "cycle_id",
                 "created_by",
                 "state__group",
+                "estimated_duration",
+                "spent_duration",
                 "vote_items",
                 "reaction_items",
             )

@@ -123,6 +123,8 @@ print_vps_post_deploy_hints() {
   echo "  • apps/api/.env: WEB_URL, CORS_ALLOWED_ORIGINS, APP_BASE_URL, ADMIN_BASE_URL, SPACE_BASE_URL, LIVE_BASE_URL = misma URL pública (https://dominio), sin puertos :3000/:3001 internos."
   echo "  • Postgres: mismas credenciales en .env raíz y apps/api/.env; DATABASE_URL coherente. Volumen pgdata ya inicializado → cambiar solo .env no cambia contraseña en disco (down + volume rm o alinear contraseña)."
   echo "  • USE_MINIO / AWS_S3_ENDPOINT_URL: en Docker, endpoint Minio suele ser http://plane-minio:9000 (no localhost:9000)."
+  echo "  • Migraciones Django «changes not yet reflected»: arrastra este repo, reconstruye la imagen api (incluye plane/db/migrations) y vuelve a ./deployments/plane-custom/deploy.sh vps. Si persiste, en el contenedor api: python manage.py showmigrations db | tail."
+  echo "  • Time tracking (horas): en Postgres, «issues» debe tener columnas estimated_duration y spent_duration (migración 0122). Si PATCH devuelve 200/204 pero al recargar no ves datos, la imagen web/api suele estar desactualizada respecto al código del branch."
   echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 }
 

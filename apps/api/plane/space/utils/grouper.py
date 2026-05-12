@@ -95,6 +95,8 @@ def issue_on_results(
         "cycle_id",
         "created_by",
         "state__group",
+        "estimated_duration",
+        "spent_duration",
     ]
 
     if group_by in FIELD_MAPPER:

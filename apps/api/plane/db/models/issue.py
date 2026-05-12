@@ -808,9 +808,11 @@ class IssueWorkLog(ProjectBaseModel):
         verbose_name_plural = "Issue Work Logs"
         db_table = "issue_worklogs"
         ordering = ("-logged_date", "-created_at")
+        # Names must match 0122_issue_worklog_and_time_tracking so Django does not
+        # propose spurious index renames on every migrate / makemigrations.
         indexes = [
-            models.Index(fields=["issue", "logged_date"]),
-            models.Index(fields=["logged_by", "logged_date"]),
+            models.Index(fields=["issue", "logged_date"], name="issue_workl_issue_i_94b7b6_idx"),
+            models.Index(fields=["logged_by", "logged_date"], name="issue_workl_logged__7f5b8a_idx"),
         ]
 
     def __str__(self):
