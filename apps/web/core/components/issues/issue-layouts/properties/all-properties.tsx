@@ -4,13 +4,16 @@
  * See the LICENSE file for details.
  */
 
+/* eslint-disable jsx-a11y/click-events-have-key-events -- wrappers only stop row click propagation for spreadsheet layouts */
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+
 import type { SyntheticEvent } from "react";
 import { useCallback, useMemo } from "react";
 import { xor } from "lodash-es";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // icons
-import { Paperclip } from "lucide-react";
+import { Clock, Paperclip, Timer } from "lucide-react";
 // i18n
 import { useTranslation } from "@plane/i18n";
 import { LinkIcon, StartDatePropertyIcon, ViewsIcon, DueDatePropertyIcon } from "@plane/propel/icons";
@@ -45,8 +48,14 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 // plane web components
 import { WorkItemLayoutAdditionalProperties } from "@/plane-web/components/issues/issue-layouts/additional-properties";
 // local components
+import { formatMinutes } from "@/components/issues/worklog/duration.helpers";
 import { IssuePropertyLabels } from "./labels";
 import { WithDisplayPropertiesHOC } from "./with-display-properties-HOC";
+
+function stopIssuePropertyEventPropagation(e: SyntheticEvent<HTMLDivElement>) {
+  e.stopPropagation();
+  e.preventDefault();
+}
 
 export interface IIssueProperties {
   issue: TIssue;
@@ -186,17 +195,12 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
   const minDate = getDate(issue.start_date);
   const maxDate = getDate(issue.target_date);
 
-  const handleEventPropagation = (e: SyntheticEvent<HTMLDivElement>) => {
-    e.stopPropagation();
-    e.preventDefault();
-  };
-
   return (
     <div className={className}>
       {/* basic properties */}
       {/* state */}
       <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="state">
-        <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className="h-5" onFocus={stopIssuePropertyEventPropagation} onClick={stopIssuePropertyEventPropagation}>
           <StateDropdown
             buttonContainerClassName="truncate max-w-40"
             value={issue.state_id}
@@ -212,7 +216,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
 
       {/* priority */}
       <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="priority">
-        <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className="h-5" onFocus={stopIssuePropertyEventPropagation} onClick={stopIssuePropertyEventPropagation}>
           <PriorityDropdown
             value={issue?.priority}
             onChange={handlePriority}
@@ -230,7 +234,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         displayPropertyKey={["start_date", "due_date"]}
         shouldRenderProperty={() => isDateRangeEnabled}
       >
-        <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className="h-5" onFocus={stopIssuePropertyEventPropagation} onClick={stopIssuePropertyEventPropagation}>
           <DateRangeDropdown
             value={{
               from: getDate(issue.start_date) || undefined,
@@ -265,7 +269,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         displayPropertyKey="start_date"
         shouldRenderProperty={() => !isDateRangeEnabled}
       >
-        <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className="h-5" onFocus={stopIssuePropertyEventPropagation} onClick={stopIssuePropertyEventPropagation}>
           <DateDropdown
             value={issue.start_date ?? null}
             onChange={handleStartDate}
@@ -288,7 +292,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         displayPropertyKey="due_date"
         shouldRenderProperty={() => !isDateRangeEnabled}
       >
-        <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className="h-5" onFocus={stopIssuePropertyEventPropagation} onClick={stopIssuePropertyEventPropagation}>
           <DateDropdown
             value={issue?.target_date ?? null}
             onChange={handleTargetDate}
@@ -311,7 +315,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
 
       {/* assignee */}
       <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="assignee">
-        <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+        <div className="h-5" onFocus={stopIssuePropertyEventPropagation} onClick={stopIssuePropertyEventPropagation}>
           <MemberDropdown
             projectId={issue?.project_id}
             value={issue?.assignee_ids}
@@ -335,7 +339,11 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             {/* modules */}
             {projectDetails?.module_view && (
               <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="modules">
-                <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+                <div
+                  className="h-5"
+                  onFocus={stopIssuePropertyEventPropagation}
+                  onClick={stopIssuePropertyEventPropagation}
+                >
                   <ModuleDropdown
                     buttonContainerClassName="truncate max-w-40"
                     projectId={issue?.project_id}
@@ -355,7 +363,11 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             {/* cycles */}
             {projectDetails?.cycle_view && (
               <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="cycle">
-                <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+                <div
+                  className="h-5"
+                  onFocus={stopIssuePropertyEventPropagation}
+                  onClick={stopIssuePropertyEventPropagation}
+                >
                   <CycleDropdown
                     buttonContainerClassName="truncate max-w-40"
                     projectId={issue?.project_id}
@@ -376,7 +388,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
       {/* estimates */}
       {projectId && areEstimateEnabledByProjectId(projectId?.toString()) && (
         <WithDisplayPropertiesHOC displayProperties={displayProperties} displayPropertyKey="estimate">
-          <div className="h-5" onFocus={handleEventPropagation} onClick={handleEventPropagation}>
+          <div className="h-5" onFocus={stopIssuePropertyEventPropagation} onClick={stopIssuePropertyEventPropagation}>
             <EstimateDropdown
               value={issue.estimate_point ?? undefined}
               onChange={handleEstimate}
@@ -405,7 +417,7 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
             renderByDefault={false}
           >
             <div
-              onFocus={handleEventPropagation}
+              onFocus={stopIssuePropertyEventPropagation}
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -425,6 +437,52 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         </WithDisplayPropertiesHOC>
       )}
 
+      {/* estimated time */}
+      <WithDisplayPropertiesHOC
+        displayProperties={displayProperties}
+        displayPropertyKey="estimated_duration"
+        shouldRenderProperty={(properties) => !!properties.estimated_duration && issue.estimated_duration != null}
+      >
+        <Tooltip
+          tooltipHeading={t("time_tracking.estimated")}
+          tooltipContent={formatMinutes(issue.estimated_duration ?? 0)}
+          isMobile={isMobile}
+          renderByDefault={false}
+        >
+          <div
+            className="flex h-5 flex-shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-sm border-[0.5px] border-strong px-2 py-1"
+            onFocus={stopIssuePropertyEventPropagation}
+            onClick={stopIssuePropertyEventPropagation}
+          >
+            <Clock className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
+            <div className="text-caption-sm-regular">{formatMinutes(issue.estimated_duration ?? 0)}</div>
+          </div>
+        </Tooltip>
+      </WithDisplayPropertiesHOC>
+
+      {/* spent time */}
+      <WithDisplayPropertiesHOC
+        displayProperties={displayProperties}
+        displayPropertyKey="spent_duration"
+        shouldRenderProperty={(properties) => !!properties.spent_duration && !!issue.spent_duration}
+      >
+        <Tooltip
+          tooltipHeading={t("time_tracking.spent")}
+          tooltipContent={formatMinutes(issue.spent_duration ?? 0)}
+          isMobile={isMobile}
+          renderByDefault={false}
+        >
+          <div
+            className="flex h-5 flex-shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-sm border-[0.5px] border-strong px-2 py-1"
+            onFocus={stopIssuePropertyEventPropagation}
+            onClick={stopIssuePropertyEventPropagation}
+          >
+            <Timer className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
+            <div className="text-caption-sm-regular">{formatMinutes(issue.spent_duration ?? 0)}</div>
+          </div>
+        </Tooltip>
+      </WithDisplayPropertiesHOC>
+
       {/* attachments */}
       <WithDisplayPropertiesHOC
         displayProperties={displayProperties}
@@ -439,8 +497,8 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         >
           <div
             className="flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1"
-            onFocus={handleEventPropagation}
-            onClick={handleEventPropagation}
+            onFocus={stopIssuePropertyEventPropagation}
+            onClick={stopIssuePropertyEventPropagation}
           >
             <Paperclip className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
             <div className="text-caption-sm-regular">{issue.attachment_count}</div>
@@ -462,8 +520,8 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         >
           <div
             className="flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1"
-            onFocus={handleEventPropagation}
-            onClick={handleEventPropagation}
+            onFocus={stopIssuePropertyEventPropagation}
+            onClick={stopIssuePropertyEventPropagation}
           >
             <LinkIcon className="h-3 w-3 flex-shrink-0" strokeWidth={2} />
             <div className="text-caption-sm-regular">{issue.link_count}</div>

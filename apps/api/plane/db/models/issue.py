@@ -167,6 +167,13 @@ class Issue(ProjectBaseModel):
         null=True,
         blank=True,
     )
+    # Time tracking fields (minutes). Both editable via PATCH on the issue.
+    # `estimated_duration` is the planned effort (nullable when not estimated yet).
+    # `spent_duration` is the official imputed time. It can be set manually by
+    # the user OR is auto-incremented when a WorkLog is created. Manual edits
+    # always win over the worklog sum.
+    estimated_duration = models.PositiveIntegerField(null=True, blank=True)
+    spent_duration = models.PositiveIntegerField(default=0)
 
     issue_objects = IssueManager()
 
@@ -769,6 +776,45 @@ class IssueVersion(ProjectBaseModel):
         except Exception as e:
             log_exception(e)
             return False
+
+
+def _today():
+    """Return today's date. Module-level callable for migration serialization."""
+    return timezone.now().date()
+
+
+class IssueWorkLog(ProjectBaseModel):
+    """Time entry / work log against an Issue.
+
+    Each instance represents a chunk of time spent by `logged_by` on `issue`
+    on `logged_date`. Independent records, used to build the weekly report
+    grouped by user/project. Creating a worklog increments
+    `Issue.spent_duration` in the same transaction; the user can still
+    PATCH the issue afterwards to override the imputed value.
+    """
+
+    issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name="worklogs")
+    logged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="issue_worklogs",
+    )
+    duration = models.PositiveIntegerField(help_text="Duration in minutes")
+    description = models.TextField(blank=True, default="")
+    logged_date = models.DateField(default=_today)
+
+    class Meta:
+        verbose_name = "Issue Work Log"
+        verbose_name_plural = "Issue Work Logs"
+        db_table = "issue_worklogs"
+        ordering = ("-logged_date", "-created_at")
+        indexes = [
+            models.Index(fields=["issue", "logged_date"]),
+            models.Index(fields=["logged_by", "logged_date"]),
+        ]
+
+    def __str__(self):
+        return f"{self.issue.name} {self.logged_by_id} {self.duration}m"
 
 
 class IssueDescriptionVersion(ProjectBaseModel):

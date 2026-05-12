@@ -4,7 +4,8 @@ WORKDIR /app
 
 ENV TURBO_TELEMETRY_DISABLED=1
 ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
+# Global bins (e.g. turbo) land in $PNPM_HOME/bin with current pnpm; Docker requires this on PATH.
+ENV PATH="/pnpm/bin:/pnpm:${PATH}"
 ENV CI=1
 
 RUN corepack enable pnpm

@@ -1,1 +1,12 @@
+#!/usr/bin/env sh
+# Git hooks no heredan el PATH de zsh/bash (no se carga ~/.zshrc).
+export PATH="${HOME}/.local/node/bin:${HOME}/.fnm/current/bin:${HOME}/.asdf/shims:/opt/homebrew/bin:/usr/local/bin:${PATH}"
+
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "husky(pre-commit): no se encontró 'pnpm'. Añade Node al PATH, p. ej.:" >&2
+  echo "  export PATH=\"\$HOME/.local/node/bin:\$PATH\"" >&2
+  echo "O haz el commit sin hooks: git commit --no-verify ..." >&2
+  exit 127
+fi
+
 pnpm lint-staged

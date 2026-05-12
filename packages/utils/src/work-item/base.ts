@@ -310,6 +310,8 @@ export const getComputedDisplayProperties = (
   modules: displayProperties?.modules ?? true,
   cycle: displayProperties?.cycle ?? true,
   issue_type: displayProperties?.issue_type ?? true,
+  estimated_duration: displayProperties?.estimated_duration ?? true,
+  spent_duration: displayProperties?.spent_duration ?? true,
 });
 
 export const generateWorkItemLink = ({

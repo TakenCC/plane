@@ -175,6 +175,8 @@ export interface IIssueDisplayProperties {
   modules?: boolean;
   cycle?: boolean;
   issue_type?: boolean;
+  estimated_duration?: boolean;
+  spent_duration?: boolean;
 }
 
 export type TIssueKanbanFilters = {

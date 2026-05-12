@@ -24,6 +24,7 @@ export type TIssueFilterPriorityObject = {
   icon: string;
 };
 
+/* eslint-disable @typescript-eslint/no-duplicate-enum-values -- "project" and "team_project" both map to API field project_id */
 export enum EIssueGroupByToServerOptions {
   "state" = "state_id",
   "priority" = "priority",
@@ -35,9 +36,9 @@ export enum EIssueGroupByToServerOptions {
   "target_date" = "target_date",
   "project" = "project_id",
   "created_by" = "created_by",
-  // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
   "team_project" = "project_id",
 }
+/* eslint-enable @typescript-eslint/no-duplicate-enum-values */
 
 export enum EIssueGroupBYServerToProperty {
   "state_id" = "state_id",
@@ -156,6 +157,8 @@ export const ISSUE_DISPLAY_PROPERTIES_KEYS: (keyof IIssueDisplayProperties)[] = 
   "modules",
   "cycle",
   "issue_type",
+  "estimated_duration",
+  "spent_duration",
 ];
 
 export const SUB_ISSUES_DISPLAY_PROPERTIES_KEYS: (keyof IIssueDisplayProperties)[] = [
@@ -208,6 +211,14 @@ export const ISSUE_DISPLAY_PROPERTIES: {
   },
   { key: "modules", titleTranslationKey: "common.module" },
   { key: "cycle", titleTranslationKey: "common.cycle" },
+  {
+    key: "estimated_duration",
+    titleTranslationKey: "issue.display.properties.estimated_duration",
+  },
+  {
+    key: "spent_duration",
+    titleTranslationKey: "issue.display.properties.spent_duration",
+  },
 ];
 
 export const SPREADSHEET_PROPERTY_LIST: (keyof IIssueDisplayProperties)[] = [
@@ -220,6 +231,8 @@ export const SPREADSHEET_PROPERTY_LIST: (keyof IIssueDisplayProperties)[] = [
   "start_date",
   "due_date",
   "estimate",
+  "estimated_duration",
+  "spent_duration",
   "created_on",
   "updated_on",
   "link",
@@ -348,6 +361,22 @@ export const SPREADSHEET_PROPERTY_DETAILS: {
     descendingOrderKey: "sub_issues_count",
     descendingOrderTitle: "Least",
     icon: "LayersIcon",
+  },
+  estimated_duration: {
+    i18n_title: "issue.display.properties.estimated_duration",
+    ascendingOrderKey: "-created_at",
+    ascendingOrderTitle: "Most",
+    descendingOrderKey: "-created_at",
+    descendingOrderTitle: "Least",
+    icon: "Clock",
+  },
+  spent_duration: {
+    i18n_title: "issue.display.properties.spent_duration",
+    ascendingOrderKey: "-created_at",
+    ascendingOrderTitle: "Most",
+    descendingOrderKey: "-created_at",
+    descendingOrderTitle: "Least",
+    icon: "Timer",
   },
 };
 

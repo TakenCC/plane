@@ -40,6 +40,7 @@ from plane.db.models import (
     State,
     IssueVersion,
     IssueDescriptionVersion,
+    IssueWorkLog,
     ProjectMember,
     EstimatePoint,
 )
@@ -799,6 +800,8 @@ class IssueSerializer(DynamicBaseSerializer):
             "link_count",
             "is_draft",
             "archived_at",
+            "estimated_duration",
+            "spent_duration",
         ]
         read_only_fields = fields
 
@@ -849,6 +852,8 @@ class IssueListDetailSerializer(serializers.Serializer):
             "updated_by": instance.updated_by_id,
             "is_draft": instance.is_draft,
             "archived_at": instance.archived_at,
+            "estimated_duration": instance.estimated_duration,
+            "spent_duration": instance.spent_duration,
             # Computed fields
             "cycle_id": instance.cycle_id,
             "module_ids": self.get_module_ids(instance),
@@ -1005,6 +1010,46 @@ class IssueVersionDetailSerializer(BaseSerializer):
             "updated_by",
         ]
         read_only_fields = ["workspace", "project", "issue"]
+
+
+class IssueWorkLogSerializer(BaseSerializer):
+    """Serializer for IssueWorkLog (time entries against an issue).
+
+    `duration` is in minutes. `logged_by` defaults to the request user when
+    creating; clients may pass a different user only for admin/import flows.
+    """
+
+    logged_by_detail = UserLiteSerializer(source="logged_by", read_only=True)
+
+    class Meta:
+        model = IssueWorkLog
+        fields = [
+            "id",
+            "issue",
+            "logged_by",
+            "logged_by_detail",
+            "duration",
+            "description",
+            "logged_date",
+            "created_at",
+            "updated_at",
+            "created_by",
+            "updated_by",
+        ]
+        read_only_fields = [
+            "id",
+            "issue",
+            "created_at",
+            "updated_at",
+            "created_by",
+            "updated_by",
+            "logged_by_detail",
+        ]
+
+    def validate_duration(self, value):
+        if value is None or value <= 0:
+            raise serializers.ValidationError("Duration must be a positive number of minutes.")
+        return value
 
 
 class IssueDescriptionVersionDetailSerializer(BaseSerializer):

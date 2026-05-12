@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "react-router";
 // components
+import { TimerRunningIndicator } from "@/components/common/timer-running-indicator";
 import { AppSidebarToggleButton } from "@/components/sidebar/sidebar-toggle-button";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
@@ -27,7 +28,10 @@ export const ExtendedAppHeader = observer(function ExtendedAppHeader(props: { he
   return (
     <>
       {sidebarCollapsed && shouldShowSidebarToggleButton && <AppSidebarToggleButton />}
-      <div className="w-full">{header}</div>
+      <div className="flex w-full items-center gap-2">
+        <div className="min-w-0 flex-1">{header}</div>
+        <TimerRunningIndicator />
+      </div>
     </>
   );
 });

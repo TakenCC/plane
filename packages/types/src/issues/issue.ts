@@ -77,6 +77,11 @@ export type TBaseIssue = {
   is_draft: boolean;
   is_epic?: boolean;
   is_intake?: boolean;
+
+  // Time tracking (minutes). Both editable manually via PATCH on the issue;
+  // `spent_duration` is also auto-incremented when a worklog is created.
+  estimated_duration?: number | null;
+  spent_duration?: number;
 };
 
 type IssueRelation = {

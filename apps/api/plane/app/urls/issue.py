@@ -31,6 +31,8 @@ from plane.app.views import (
     WorkItemDescriptionVersionEndpoint,
     IssueMetaEndpoint,
     IssueDetailIdentifierEndpoint,
+    IssueWorkLogViewSet,
+    WorkspaceWeeklyWorkLogReportEndpoint,
 )
 
 urlpatterns = [
@@ -282,5 +284,21 @@ urlpatterns = [
         "workspaces/<str:slug>/work-items/<str:project_identifier>-<str:issue_identifier>/",
         IssueDetailIdentifierEndpoint.as_view(),
         name="issue-detail-identifier",
+    ),
+    ## Issue WorkLogs (time tracking)
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/issues/<uuid:issue_id>/worklogs/",
+        IssueWorkLogViewSet.as_view({"get": "list", "post": "create"}),
+        name="issue-worklogs",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/issues/<uuid:issue_id>/worklogs/<uuid:pk>/",
+        IssueWorkLogViewSet.as_view({"patch": "partial_update", "delete": "destroy"}),
+        name="issue-worklog-detail",
+    ),
+    path(
+        "workspaces/<str:slug>/worklogs/weekly/",
+        WorkspaceWeeklyWorkLogReportEndpoint.as_view(),
+        name="workspace-worklog-weekly-report",
     ),
 ]

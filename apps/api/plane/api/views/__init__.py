@@ -32,6 +32,12 @@ from .issue import (
     IssueRelationListCreateAPIEndpoint,
 )
 
+from .worklog import (
+    IssueWorkLogAPIEndpoint,
+    IssueWorkLogDetailAPIEndpoint,
+    WorkspaceWeeklyWorkLogReportAPIEndpoint,
+)
+
 from .cycle import (
     CycleListCreateAPIEndpoint,
     CycleDetailAPIEndpoint,

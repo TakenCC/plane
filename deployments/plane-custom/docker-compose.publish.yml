@@ -1,0 +1,37 @@
+# Merge with the repo root docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f deployments/plane-custom/docker-compose.publish.yml <command>
+#
+# Required env (shell or root .env):
+#   REGISTRY  e.g. ghcr.io/mi-usuario   (sin barra final)
+#   TAG       e.g. 20250512 o v1.0.0
+#
+# api, worker, beat-worker y migrator comparten la misma imagen (Dockerfile.api).
+
+services:
+  web:
+    image: ${REGISTRY}/plane-custom-web:${TAG}
+
+  admin:
+    image: ${REGISTRY}/plane-custom-admin:${TAG}
+
+  space:
+    image: ${REGISTRY}/plane-custom-space:${TAG}
+
+  live:
+    image: ${REGISTRY}/plane-custom-live:${TAG}
+
+  api:
+    image: ${REGISTRY}/plane-custom-api:${TAG}
+
+  worker:
+    image: ${REGISTRY}/plane-custom-api:${TAG}
+
+  beat-worker:
+    image: ${REGISTRY}/plane-custom-api:${TAG}
+
+  migrator:
+    image: ${REGISTRY}/plane-custom-api:${TAG}
+
+  proxy:
+    image: ${REGISTRY}/plane-custom-proxy:${TAG}
