@@ -127,6 +127,8 @@ def issue_on_results(
         "is_draft",
         "archived_at",
         "state__group",
+        "estimated_duration",
+        "spent_duration",
     ]
 
     if group_by in FIELD_MAPPER:

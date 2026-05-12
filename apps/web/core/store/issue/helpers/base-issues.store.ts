@@ -172,6 +172,10 @@ const ISSUE_ORDERBY_KEY: Record<TIssueOrderByOptions, keyof TIssue> = {
   "-attachment_count": "attachment_count",
   sub_issues_count: "sub_issues_count",
   "-sub_issues_count": "sub_issues_count",
+  estimated_duration: "estimated_duration",
+  "-estimated_duration": "estimated_duration",
+  spent_duration: "spent_duration",
+  "-spent_duration": "spent_duration",
 };
 
 export abstract class BaseIssuesStore implements IBaseIssuesStore {
